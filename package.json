@@ -1,0 +1,9 @@
+{
+  "name": "perago-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:api": "pnpm --filter ./api start:dev",
+    "dev:web": "pnpm --filter ./web dev"
+  }
+}
