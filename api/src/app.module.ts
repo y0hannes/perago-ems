@@ -20,8 +20,18 @@ import { PositionsModule } from './positions/positions.module';
         type: 'postgres',
         url: configService.get<string>('DATABASE_URL'),
         entities: [UserEntity, PhotoEntity, PositionEntity],
-        synchronize: true,
-        ssl: { rejectUnauthorized: false },
+        synchronize: false,
+        migrationsRun: false,
+        migrations: [
+          __dirname + '/migrations/*{.ts,.js}',
+        ],
+        ssl: true,
+        extra: {
+          ssl: {
+            rejectUnauthorized: false,
+          },
+          connectionTimeoutMillis: 30000,
+        },
       }),
     }),
     PositionsModule,

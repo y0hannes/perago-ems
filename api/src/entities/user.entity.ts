@@ -9,4 +9,6 @@ export class UserEntity {
   lastName: string;
   @Column({ default: true })
   isActive: boolean;
+  @Column({ nullable: true })
+  testColumn?: string;
 }
