@@ -11,4 +11,6 @@ export class UserEntity {
   isActive: boolean;
   @Column({ nullable: true })
   testColumn?: string;
+  @Column({ nullable: true })
+  salary?: string;
 }

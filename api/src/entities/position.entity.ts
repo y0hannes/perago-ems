@@ -36,6 +36,9 @@ export class PositionEntity {
   @CreateDateColumn()
   createdAt: Date;
 
-  @UpdateDateColumn()
-  updatedAt: Date;
+  @Column({ nullable: true })
+  salary?: string;
+
+  @Column({ nullable: true })
+  status?: string;
 }
