@@ -8,6 +8,11 @@ import { IsNull, Repository } from 'typeorm';
 import { PositionEntity } from '../entities/position.entity';
 import { CreatePositionDto } from './dto/create-position.dto';
 import { UpdatePositionDto } from './dto/update-position.dto';
+import { RabbitmqService } from '../rabbitmq/rabbitmq.service';
+import { PositionCreatedEvent } from '../events/position-created.event';
+import { PositionUpdatedEvent } from '../events/position-updated.event';
+import { PositionDeletedEvent } from '../events/position-deleted.event';
+import { PositionMovedEvent } from '../events/position-moved.event';
 
 export type PositionTreeNode = {
   id: string;
@@ -22,6 +27,7 @@ export class PositionsService {
   constructor(
     @InjectRepository(PositionEntity)
     private readonly positionsRepo: Repository<PositionEntity>,
+    private readonly rabbitmq: RabbitmqService,
   ) {}
 
   async create(payload: CreatePositionDto): Promise<PositionEntity> {
@@ -35,11 +41,23 @@ export class PositionsService {
       parentId: payload.parentId ?? null,
     });
 
-    return this.positionsRepo.save(position);
+    const saved = await this.positionsRepo.save(position);
+
+    const event: PositionCreatedEvent = {
+      positionId: saved.id,
+      name: saved.name,
+      parentId: saved.parentId,
+      createdAt: new Date().toISOString(),
+    };
+    this.rabbitmq.publish('position.created', event);
+
+    return saved;
   }
 
   async update(id: string, payload: UpdatePositionDto): Promise<PositionEntity> {
     const position = await this.ensureExists(id);
+    const oldName = position.name;
+    const oldParentId = position.parentId;
 
     if (payload.parentId !== undefined) {
       if (payload.parentId === id) {
@@ -60,7 +78,31 @@ export class PositionsService {
       position.description = payload.description.trim();
     }
 
-    return this.positionsRepo.save(position);
+    const saved = await this.positionsRepo.save(position);
+
+    // Publish position.moved if parent changed
+    if (payload.parentId !== undefined && payload.parentId !== oldParentId) {
+      const movedEvent: PositionMovedEvent = {
+        positionId: saved.id,
+        oldParentId,
+        newParentId: saved.parentId,
+        movedAt: new Date().toISOString(),
+      };
+      this.rabbitmq.publish('position.moved', movedEvent);
+    }
+
+    // Publish position.updated if name changed
+    if (payload.name !== undefined && payload.name.trim() !== oldName) {
+      const updatedEvent: PositionUpdatedEvent = {
+        positionId: saved.id,
+        oldName,
+        newName: saved.name,
+        updatedAt: new Date().toISOString(),
+      };
+      this.rabbitmq.publish('position.updated', updatedEvent);
+    }
+
+    return saved;
   }
 
   async findAll(options: {
@@ -116,6 +158,12 @@ export class PositionsService {
     }
 
     await this.positionsRepo.remove(position);
+
+    const event: PositionDeletedEvent = {
+      positionId: id,
+      deletedAt: new Date().toISOString(),
+    };
+    this.rabbitmq.publish('position.deleted', event);
   }
 
   private async ensureExists(id: string): Promise<PositionEntity> {
