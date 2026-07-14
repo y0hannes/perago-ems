@@ -1,6 +1,7 @@
 import axios, { AxiosError } from "axios";
 
 import type { Position, PositionNode } from "@/types/position";
+import type { AuditLog } from "@/types/audit";
 
 type ApiValidationErrors = Record<string, string>;
 
@@ -133,4 +134,31 @@ export async function updatePosition(payload: {
 
 export async function deletePosition(id: string): Promise<void> {
   await apiClient.delete(`/${id}`);
+}
+
+// ─── Audit Service ────────────────────────────────────────────────────────────
+
+const rawAuditBaseUrl =
+  process.env.NEXT_PUBLIC_AUDIT_BASE_URL || "http://localhost:3002";
+
+const normalizedAuditBaseUrl = rawAuditBaseUrl.replace(/\/$/, "");
+
+export const auditClient = axios.create({
+  baseURL: `${normalizedAuditBaseUrl}/audit`,
+  headers: { "Content-Type": "application/json" },
+});
+
+export async function fetchAuditLogs(): Promise<AuditLog[]> {
+  const response = await auditClient.get<AuditLog[]>("/");
+  return response.data;
+}
+
+export async function fetchAuditLogsByPosition(positionId: string): Promise<AuditLog[]> {
+  const response = await auditClient.get<AuditLog[]>(`/${positionId}`);
+  return response.data;
+}
+
+export async function fetchAuditLogsByEventType(eventType: string): Promise<AuditLog[]> {
+  const response = await auditClient.get<AuditLog[]>(`/event/${eventType}`);
+  return response.data;
 }

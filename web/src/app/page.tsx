@@ -34,8 +34,10 @@ import {
   IconUsers,
   IconHierarchy2,
   IconTargetArrow,
+  IconHistory,
 } from "@tabler/icons-react";
 
+import AuditLogPanel from "@/components/AuditLogPanel";
 import PositionForm from "@/components/PositionForm";
 import PositionTree from "@/components/PositionTree";
 import {
@@ -44,6 +46,7 @@ import {
   fetchPositions,
   updatePosition,
 } from "@/features/positions/positionsSlice";
+import { fetchAuditLogs } from "@/features/audit/auditSlice";
 import { usePositionTree } from "@/hooks/usePositionTree";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { getPositionPath } from "@/lib/positionTree";
@@ -103,6 +106,11 @@ export default function PositionsListPage() {
     getInitialValueInEffect: true,
   });
   const { items, status, error } = useAppSelector((state) => state.positions);
+  const {
+    items: auditLogs,
+    status: auditStatus,
+    error: auditError,
+  } = useAppSelector((state) => state.audit);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -112,7 +120,10 @@ export default function PositionsListPage() {
     if (status === "idle") {
       dispatch(fetchPositions());
     }
-  }, [dispatch, status]);
+    if (auditStatus === "idle") {
+      dispatch(fetchAuditLogs());
+    }
+  }, [dispatch, status, auditStatus]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -172,6 +183,7 @@ export default function PositionsListPage() {
             });
             try {
               await dispatch(deletePosition(id)).unwrap();
+              dispatch(fetchAuditLogs());
               notifications.update({
                 id: noticeId,
                 title: "Position deleted",
@@ -268,6 +280,7 @@ export default function PositionsListPage() {
                       });
                       try {
                         await dispatch(createPosition(values)).unwrap();
+                        dispatch(fetchAuditLogs());
                         notifications.update({
                           id: noticeId,
                           title: "Position created",
@@ -357,6 +370,7 @@ export default function PositionsListPage() {
                             parentId: values.parentId,
                           })
                         ).unwrap();
+                        dispatch(fetchAuditLogs());
                         notifications.show({
                           title: "Position updated",
                           message: "Changes saved successfully.",
@@ -513,6 +527,21 @@ export default function PositionsListPage() {
                 </div>
               </Group>
             </div>
+            <div className="stat-card">
+              <Group gap="sm" align="center">
+                <ThemeIcon size="lg" radius="md" variant="light" color="violet">
+                  <IconHistory size={18} />
+                </ThemeIcon>
+                <div>
+                  <Text size="xs" c="dimmed">
+                    AUDIT EVENTS
+                  </Text>
+                  <Text fw={700} size="lg">
+                    {auditLogs.length}
+                  </Text>
+                </div>
+              </Group>
+            </div>
           </div>
         </div>
 
@@ -573,72 +602,81 @@ export default function PositionsListPage() {
             </Stack>
           </Card>
 
-          <Card className="details-panel self-start" radius="xl" padding="lg">
-            <Stack gap="md">
-              <Group justify="space-between" align="center">
-                <Text fw={700}>Position Intelligence</Text>
-              </Group>
-              {selectedPosition ? (
-                <>
-                  <Text size="sm" c="dimmed">
-                    Selected: {selectedPosition.name}
-                  </Text>
-                  <Divider />
-                  <Group justify="space-between" align="center">
+          <Stack gap="6">
+            <Card className="details-panel self-start" radius="xl" padding="lg">
+              <Stack gap="md">
+                <Group justify="space-between" align="center">
+                  <Text fw={700}>Position Intelligence</Text>
+                </Group>
+                {selectedPosition ? (
+                  <>
+                    <Text size="sm" c="dimmed">
+                      Selected: {selectedPosition.name}
+                    </Text>
+                    <Divider />
+                    <Group justify="space-between" align="center">
+                      <div>
+                        <Text size="xs" c="dimmed">
+                          REPORTS TO
+                        </Text>
+                        <Text fw={600} size="sm">
+                          {selectedParent?.name || "None"}
+                        </Text>
+                      </div>
+                      <div>
+                        <Text size="xs" c="dimmed">
+                          DIRECT REPORTS
+                        </Text>
+                        <Text fw={600} size="sm">
+                          {directReportsCount} People
+                        </Text>
+                      </div>
+                    </Group>
+                    <Divider />
                     <div>
                       <Text size="xs" c="dimmed">
-                        REPORTS TO
+                        DESCRIPTION
                       </Text>
-                      <Text fw={600} size="sm">
-                        {selectedParent?.name || "None"}
-                      </Text>
-                    </div>
-                    <div>
-                      <Text size="xs" c="dimmed">
-                        DIRECT REPORTS
-                      </Text>
-                      <Text fw={600} size="sm">
-                        {directReportsCount} People
+                      <Text size="sm" mt={6}>
+                        {selectedPosition.description || "No description yet."}
                       </Text>
                     </div>
-                  </Group>
-                  <Divider />
-                  <div>
-                    <Text size="xs" c="dimmed">
-                      DESCRIPTION
+                    {selectedPath.length > 0 ? (
+                      <div className="rounded-xl bg-white/70 px-3 py-2">
+                        <Text size="xs" c="dimmed">
+                          PATH
+                        </Text>
+                        <Text size="sm">
+                          {selectedPath.map((item) => item.name).join(" / ")}
+                        </Text>
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <Stack gap="sm">
+                    <Text size="sm" c="dimmed">
+                      Select a node to see insights, reporting lines, and context.
                     </Text>
-                    <Text size="sm" mt={6}>
-                      {selectedPosition.description || "No description yet."}
-                    </Text>
-                  </div>
-                  {selectedPath.length > 0 ? (
-                    <div className="rounded-xl bg-white/70 px-3 py-2">
-                      <Text size="xs" c="dimmed">
-                        PATH
+                    <Paper radius="lg" p="md" className="bg-white/70">
+                      <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
+                        Tip
                       </Text>
                       <Text size="sm">
-                        {selectedPath.map((item) => item.name).join(" / ")}
+                        Use the search field to quickly locate roles by title or description.
                       </Text>
-                    </div>
-                  ) : null}
-                </>
-              ) : (
-                <Stack gap="sm">
-                  <Text size="sm" c="dimmed">
-                    Select a node to see insights, reporting lines, and context.
-                  </Text>
-                  <Paper radius="lg" p="md" className="bg-white/70">
-                    <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-                      Tip
-                    </Text>
-                    <Text size="sm">
-                      Use the search field to quickly locate roles by title or description.
-                    </Text>
-                  </Paper>
-                </Stack>
-              )}
-            </Stack>
-          </Card>
+                    </Paper>
+                  </Stack>
+                )}
+              </Stack>
+            </Card>
+
+            <AuditLogPanel
+              logs={auditLogs}
+              loading={auditStatus === "loading"}
+              error={auditError}
+              onRefresh={() => dispatch(fetchAuditLogs())}
+            />
+          </Stack>
         </div>
       </Container>
     </main>

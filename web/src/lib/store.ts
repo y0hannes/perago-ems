@@ -1,10 +1,12 @@
 import { configureStore } from "@reduxjs/toolkit";
 
 import positionsReducer from "@/features/positions/positionsSlice";
+import auditReducer from "@/features/audit/auditSlice";
 
 export const store = configureStore({
   reducer: {
     positions: positionsReducer,
+    audit: auditReducer,
   },
 });
 
