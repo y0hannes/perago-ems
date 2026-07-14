@@ -9,10 +9,13 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { CreatePositionDto } from './dto/create-position.dto';
 import { UpdatePositionDto } from './dto/update-position.dto';
 import { PositionsService } from './positions.service';
+import { FeatureFlag } from '../feature-flags/feature-flag.decorator';
+import { FeatureFlagGuard } from '../feature-flags/feature-flag.guard';
 
 @Controller('api/positions')
 export class PositionsController {
@@ -53,6 +56,8 @@ export class PositionsController {
   }
 
   @Put(':id')
+  @FeatureFlag('allowEditPositions')
+  @UseGuards(FeatureFlagGuard)
   update(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() payload: UpdatePositionDto,
