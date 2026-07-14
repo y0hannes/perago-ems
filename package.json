@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev:api": "pnpm --filter ./api start:dev",
-    "dev:web": "pnpm --filter ./web dev"
+    "dev:web": "pnpm --filter ./web dev",
+    "dev:audit": "pnpm --filter ./audit start:dev"
   }
 }
